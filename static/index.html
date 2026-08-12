@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#FFFFFF">
+    <title>跑步AI教练</title>
+    <link rel="stylesheet" href="/static/css/style.css?v=16">
+</head>
+<body>
+    <div class="app">
+        <header class="header">
+            <div class="header-inner">
+                <div class="brand">
+                    <span class="brand-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="15" cy="4.5" r="2"/>
+                            <path d="M13 8 L9 12 L11 15 L7.5 19"/>
+                            <path d="M13 8 L17.5 11 L21 9.5"/>
+                            <path d="M9 12 L5.5 11"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <h1>跑步AI教练</h1>
+                        <p class="subtitle">基于专业跑步书籍的知识助手</p>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button class="icon-btn" id="clearChatBtn" title="清除对话" aria-label="清除对话">🗑</button>
+                    <button class="icon-btn" id="exportBtn" title="导出待办" aria-label="导出待办">⬇</button>
+                </div>
+            </div>
+        </header>
+
+        <nav class="tab-bar" role="tablist">
+            <button class="tab-btn active" role="tab" data-tab="qa" aria-selected="true">
+                <span class="tab-icon" aria-hidden="true">💬</span>
+                问答
+            </button>
+            <button class="tab-btn" role="tab" data-tab="notes" aria-selected="false">
+                <span class="tab-icon" aria-hidden="true">📝</span>
+                训练待办
+            </button>
+            <button class="tab-btn" role="tab" data-tab="training" aria-selected="false">
+                <span class="tab-icon" aria-hidden="true">🏃</span>
+                训练记录
+            </button>
+            <button class="tab-btn" role="tab" data-tab="profile" aria-selected="false">
+                <span class="tab-icon" aria-hidden="true">👤</span>
+                我的档案
+            </button>
+        </nav>
+
+        <main class="main">
+            <!-- Q&A tab -->
+            <section class="tab-content active" id="tab-qa" role="tabpanel">
+                <div class="chat-area" id="chatArea"></div>
+                <div class="input-bar">
+                    <input
+                        type="text"
+                        id="questionInput"
+                        placeholder="输入你的跑步问题…"
+                        autocomplete="off"
+                        aria-label="输入问题"
+                    >
+                    <button id="sendBtn" aria-label="发送">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>
+                        </svg>
+                        发送
+                    </button>
+                </div>
+            </section>
+
+            <!-- Notes tab -->
+            <section class="tab-content" id="tab-notes" role="tabpanel">
+                <div class="notes-toolbar">
+                    <span id="noteCount">0 待办</span>
+                    <div class="toolbar-btns">
+                        <button class="link-btn plan-gen-btn" id="planGenBtn">📋 AI生成计划</button>
+                        <button class="link-btn" id="selectModeBtn">多选</button>
+                        <button class="link-btn" id="exportNotesBtn">导出 JSON</button>
+                    </div>
+                </div>
+                <div class="view-switcher" id="viewSwitcher">
+                    <button class="view-btn active" data-view="list" type="button" title="列表视图">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                    </button>
+                    <button class="view-btn" data-view="month" type="button" title="月历视图">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    </button>
+                    <button class="view-btn" data-view="week" type="button" title="周历视图">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="2" x2="9" y2="6"/><line x1="15" y1="2" x2="15" y2="6"/></svg>
+                    </button>
+                </div>
+                <div class="notes-filter" id="notesFilter">
+                    <button class="filter-btn active" data-filter="all" type="button">全部</button>
+                    <button class="filter-btn" data-filter="today" type="button">今天</button>
+                    <button class="filter-btn" data-filter="week" type="button">本周</button>
+                    <button class="filter-btn" data-filter="done" type="button">已完成</button>
+                </div>
+                <div class="notes-list" id="notesList"></div>
+                <div class="calendar-view hidden" id="monthCalendar"></div>
+                <div class="calendar-view hidden" id="weekTimeline"></div>
+                <div class="notes-empty" id="notesEmpty">
+                    <span class="empty-icon" aria-hidden="true">📋</span>
+                    <p class="empty-title">还没有训练待办</p>
+                    <p class="empty-hint">点击右下角 + 或在下方输入框快速添加</p>
+                </div>
+                <div class="quick-add-bar">
+                    <input
+                        type="text"
+                        id="quickNoteInput"
+                        placeholder="快速添加待办，回车创建…"
+                        autocomplete="off"
+                        aria-label="快速添加待办"
+                    >
+                </div>
+                <button class="fab" id="addNoteBtn" aria-label="添加笔记">+</button>
+                <div class="select-action-bar hidden" id="selectActionBar">
+                    <button class="select-action-btn" id="selectAllBtn" type="button">全选</button>
+                    <button class="select-action-btn" id="invertBtn" type="button">反选</button>
+                    <span class="select-count" id="selectCount">已选 0 条</span>
+                    <button class="select-action-btn danger" id="batchDeleteBtn" type="button">删除选中</button>
+                    <button class="select-action-btn" id="cancelSelectBtn" type="button">取消</button>
+                </div>
+            </section>
+
+            <!-- Training records tab -->
+            <section class="tab-content" id="tab-training" role="tabpanel">
+                <div class="sub-tab-bar">
+                    <button class="sub-tab-btn active" data-subtab="run-records" type="button">🏃 跑步记录</button>
+                    <button class="sub-tab-btn" data-subtab="strength" type="button">💪 力量训练</button>
+                    <button class="sub-tab-btn" data-subtab="warmup" type="button">🧘 热身拉伸</button>
+                </div>
+
+                <!-- 跑步记录子Tab -->
+                <div class="sub-tab-content active" id="subtab-run-records">
+                    <div class="training-quote" id="trainingQuote"></div>
+                    <div class="training-stats" id="trainingStats"></div>
+                    <div class="training-chart-wrapper" id="trainingChartWrapper">
+                        <div class="training-chart-title">最近4周跑量</div>
+                        <div class="training-chart" id="trainingChart"></div>
+                    </div>
+                    <div class="training-pr-section">
+                        <div class="training-section-title">🏆 个人记录</div>
+                        <div class="training-pr-grid" id="trainingPR"></div>
+                    </div>
+                    <div class="training-pr-section">
+                        <div class="training-section-title">🏅 成就徽章</div>
+                        <div class="training-badges" id="trainingBadges"></div>
+                    </div>
+                    <div class="training-list" id="trainingList"></div>
+                    <div class="training-empty" id="trainingEmpty">
+                        <span class="empty-icon" aria-hidden="true">🏃</span>
+                        <p class="empty-title">还没有训练记录</p>
+                        <p class="empty-hint">点击右下角 + 记录你的第一次跑步</p>
+                    </div>
+                    <button class="fab" id="addRecordBtn" aria-label="添加训练记录">+</button>
+                </div>
+
+                <!-- 力量训练子Tab -->
+                <div class="sub-tab-content" id="subtab-strength">
+                    <div class="strength-stats" id="strengthStats"></div>
+                    <div class="strength-list" id="strengthList"></div>
+                    <div class="strength-empty" id="strengthEmpty">
+                        <span class="empty-icon" aria-hidden="true">💪</span>
+                        <p class="empty-title">还没有力量训练记录</p>
+                        <p class="empty-hint">点击右下角 + 记录你的力量训练</p>
+                    </div>
+                    <button class="fab" id="addStrengthBtn" aria-label="添加力量训练">+</button>
+                </div>
+
+                <!-- 热身拉伸子Tab -->
+                <div class="sub-tab-content" id="subtab-warmup">
+                    <div class="warmup-section">
+                        <div class="warmup-section-title">🏃 跑前动态热身</div>
+                        <div class="warmup-list" id="warmupList"></div>
+                    </div>
+                    <div class="warmup-section">
+                        <div class="warmup-section-title">🧘 跑后静态拉伸</div>
+                        <div class="stretch-list" id="stretchList"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Profile tab -->
+            <section class="tab-content" id="tab-profile" role="tabpanel">
+                <div class="sub-tab-bar">
+                    <button class="sub-tab-btn active" data-subtab="profile" type="button">个人档案</button>
+                    <button class="sub-tab-btn" data-subtab="body" type="button">身体指标</button>
+                    <button class="sub-tab-btn" data-subtab="shoe" type="button">跑鞋管理</button>
+                    <button class="sub-tab-btn" data-subtab="llm" type="button">AI 设置</button>
+                </div>
+
+                <!-- 个人档案 -->
+                <div class="sub-tab-content active" id="subtab-profile">
+                    <div class="profile-toolbar">
+                        <span id="profileStatus">未设置档案</span>
+                    </div>
+                    <div class="profile-form">
+                        <div class="form-group">
+                            <label>性别</label>
+                            <div class="radio-group" id="genderGroup">
+                                <button class="radio-btn" data-value="男" type="button">男</button>
+                                <button class="radio-btn" data-value="女" type="button">女</button>
+                            </div>
+                        </div>
+                        <div class="form-row-2col">
+                            <div class="form-group">
+                                <label>年龄</label>
+                                <input type="number" id="profileAge" class="form-input" min="1" max="120" placeholder="如 30">
+                            </div>
+                            <div class="form-group">
+                                <label>身高 (cm)</label>
+                                <input type="number" id="profileHeight" class="form-input" min="50" max="250" step="0.5" placeholder="如 175">
+                            </div>
+                        </div>
+                        <div class="form-row-2col">
+                            <div class="form-group">
+                                <label>体重 (kg)</label>
+                                <input type="number" id="profileWeight" class="form-input" min="20" max="300" step="0.5" placeholder="如 68">
+                            </div>
+                            <div class="form-group">
+                                <label>BMI <span id="bmiDisplay" class="bmi-tag"></span></label>
+                                <input type="text" id="profileBmi" class="form-input" readonly placeholder="自动计算">
+                            </div>
+                        </div>
+                        <div class="form-row-2col">
+                            <div class="form-group">
+                                <label>静息心率 (bpm)</label>
+                                <input type="number" id="profileRestingHr" class="form-input" min="30" max="120" placeholder="如 55">
+                            </div>
+                            <div class="form-group">
+                                <label>最大心率 (bpm)</label>
+                                <input type="number" id="profileMaxHr" class="form-input" min="120" max="220" placeholder="如 190">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>心率区间偏好</label>
+                            <select id="profileHrZone" class="form-select">
+                                <option value="">不指定</option>
+                                <option value="Z1-Z2">Z1-Z2 (有氧基础)</option>
+                                <option value="Z2-Z3">Z2-Z3 (有氧耐力)</option>
+                                <option value="Z3-Z4">Z3-Z4 (阈值训练)</option>
+                                <option value="Z4-Z5">Z4-Z5 (高强度间歇)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>跑步水平</label>
+                            <div class="radio-group" id="levelGroup">
+                                <button class="radio-btn" data-value="初级" type="button">初级</button>
+                                <button class="radio-btn" data-value="中级" type="button">中级</button>
+                                <button class="radio-btn" data-value="高级" type="button">高级</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>主项</label>
+                            <select id="profileEvent" class="form-select">
+                                <option value="">请选择</option>
+                                <option value="5K">5公里</option>
+                                <option value="10K">10公里</option>
+                                <option value="半马">半程马拉松</option>
+                                <option value="全马">全程马拉松</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>5K 个人最好成绩 (分:秒)</label>
+                            <input type="text" id="pb5K" class="form-input" placeholder="如 25:30">
+                        </div>
+                        <div class="form-group">
+                            <label>10K 个人最好成绩 (分:秒)</label>
+                            <input type="text" id="pb10K" class="form-input" placeholder="如 52:00">
+                        </div>
+                        <div class="form-group">
+                            <label>半马个人最好成绩 (时:分:秒)</label>
+                            <input type="text" id="pbHalf" class="form-input" placeholder="如 1:55:00">
+                        </div>
+                        <div class="form-group">
+                            <label>全马个人最好成绩 (时:分:秒)</label>
+                            <input type="text" id="pbFull" class="form-input" placeholder="如 4:10:00">
+                        </div>
+                        <div class="form-group">
+                            <label>周跑量 (km)</label>
+                            <input type="number" id="profileMileage" class="form-input" min="0" step="0.5" placeholder="如 40">
+                        </div>
+                        <div class="form-group">
+                            <label>每周训练天数</label>
+                            <input type="number" id="profileDays" class="form-input" min="1" max="7" placeholder="如 4">
+                        </div>
+                        <div class="form-group">
+                            <label>最长单次跑距 (km)</label>
+                            <input type="number" id="profileLongest" class="form-input" min="0" step="0.5" placeholder="如 25">
+                        </div>
+                        <div class="form-group">
+                            <label>跑龄 (年)</label>
+                            <input type="number" id="profileYears" class="form-input" min="0" step="0.5" placeholder="如 2">
+                        </div>
+                        <div class="form-group">
+                            <label>训练目标</label>
+                            <input type="text" id="profileGoal" class="form-input" placeholder="如: 全马破4">
+                        </div>
+                        <div class="form-group">
+                            <label>伤病史 (逗号分隔)</label>
+                            <input type="text" id="profileInjury" class="form-input" placeholder="如: 膝盖, 跟腱">
+                        </div>
+                        <button class="btn btn-primary" id="saveProfileBtn" style="width:100%">保存档案</button>
+                    </div>
+                </div>
+
+                <!-- 身体指标 -->
+                <div class="sub-tab-content" id="subtab-body">
+                    <div class="body-toolbar">
+                        <button class="btn btn-primary" id="addMetricBtn" type="button">+ 记录今日</button>
+                    </div>
+                    <div class="body-recovery" id="bodyRecovery"></div>
+                    <div class="body-warning" id="bodyWarning"></div>
+                    <div class="body-trend-wrapper">
+                        <div class="body-trend-title">体重趋势 (近30天)</div>
+                        <svg class="body-trend-chart" id="bodyWeightChart" viewBox="0 0 320 140" preserveAspectRatio="none"></svg>
+                    </div>
+                    <div class="body-trend-wrapper">
+                        <div class="body-trend-title">静息心率趋势 (近30天)</div>
+                        <svg class="body-trend-chart" id="bodyHrChart" viewBox="0 0 320 140" preserveAspectRatio="none"></svg>
+                    </div>
+                    <div class="body-stats" id="bodyStats"></div>
+                    <div class="body-list" id="bodyList"></div>
+                </div>
+
+                <!-- 跑鞋管理 -->
+                <div class="sub-tab-content" id="subtab-shoe">
+                    <div class="shoe-toolbar">
+                        <button class="btn btn-primary" id="addShoeBtn" type="button">+ 添加跑鞋</button>
+                    </div>
+                    <div class="shoe-list" id="shoeList"></div>
+                </div>
+
+                <!-- AI 设置 -->
+                <div class="sub-tab-content" id="subtab-llm">
+                    <div class="llm-card">
+                        <div class="llm-card-header">
+                            <span class="llm-icon" aria-hidden="true">🤖</span>
+                            <div>
+                                <h3>AI 增强回答</h3>
+                                <p class="llm-status" id="llmStatus">未配置 (使用模板模式)</p>
+                            </div>
+                        </div>
+                        <div class="llm-card-body">
+                            <div class="form-group">
+                                <label>服务商快捷选择</label>
+                                <select id="llmPreset" class="form-select">
+                                    <option value="">选择服务商自动填充</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>API 地址 (URL)</label>
+                                <input type="text" id="llmUrl" class="form-input" placeholder="如 https://api.deepseek.com/v1">
+                            </div>
+                            <div class="form-group">
+                                <label>API Key</label>
+                                <input type="password" id="llmKey" class="form-input" placeholder="sk-..." autocomplete="off">
+                            </div>
+                            <div class="form-group">
+                                <label>模型名称</label>
+                                <input type="text" id="llmModel" class="form-input" placeholder="如 deepseek-chat">
+                            </div>
+                            <div class="llm-btn-group">
+                                <button class="btn btn-secondary" id="llmTestBtn">测试连接</button>
+                                <button class="btn btn-primary" id="llmSaveBtn">保存配置</button>
+                                <button class="btn btn-danger hidden" id="llmDeleteBtn">删除配置</button>
+                            </div>
+                            <p class="llm-hint">配置后 AI 教练会用大模型生成更自然的回答。支持 OpenAI 兼容格式的 API (豆包/Deepseek/通义/Kimi 等)。</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Note editor modal -->
+    <div class="modal-overlay" id="noteModal" role="dialog" aria-modal="true">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="modalTitle">新建笔记</h2>
+                <button class="modal-close" id="modalClose" aria-label="关闭">✕</button>
+            </div>
+            <div class="modal-body">
+                <input
+                    type="text"
+                    id="noteTitle"
+                    class="modal-input"
+                    placeholder="笔记标题（可选）"
+                    maxlength="60"
+                >
+                <div class="modal-form-row">
+                    <div class="form-group" style="flex:1; min-width:0">
+                        <label>到期日期</label>
+                        <input type="date" id="noteDueDate" class="modal-input">
+                    </div>
+                    <div class="form-group" style="flex:1; min-width:0">
+                        <label>优先级</label>
+                        <div class="radio-group" id="priorityGroup">
+                            <button class="radio-btn" data-value="high" type="button">高</button>
+                            <button class="radio-btn active" data-value="normal" type="button">中</button>
+                            <button class="radio-btn" data-value="low" type="button">低</button>
+                        </div>
+                    </div>
+                </div>
+                <textarea
+                    id="noteContent"
+                    class="modal-textarea"
+                    placeholder="写下你的训练计划、配速、感受…"
+                    rows="10"
+                ></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-danger hidden" id="noteDelete">删除</button>
+                <div class="modal-footer-spacer"></div>
+                <button class="btn btn-secondary" id="modalCancel">取消</button>
+                <button class="btn btn-primary" id="modalSave">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Plan generator modal -->
+    <div class="modal-overlay" id="planModal" role="dialog" aria-modal="true">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>AI 生成训练计划</h2>
+                <button class="modal-close" id="planModalClose" aria-label="关闭">✕</button>
+            </div>
+            <div class="modal-body">
+                <p class="plan-hint">粘贴你的训练计划文字，AI 会自动拆分成每天的待办。</p>
+                <div class="form-group">
+                    <label>开始日期</label>
+                    <input type="date" id="planStartDate" class="modal-input">
+                </div>
+                <textarea
+                    id="planTextInput"
+                    class="modal-textarea plan-textarea"
+                    placeholder="例如：&#10;第一天 30min 不要看配速体感舒适，能够正常讲话 可以跑走结合&#10;第二天 35min 其它同上&#10;第三天 35min e跑(心率区140-160 不要超过这个心率 可以跑走结合)&#10;休&#10;第五天 力量训练 2x15 深蹲 核心死虫式3组 臀桥2x10 功能性训练3组 高抬腿30个 胯下击掌10 开合跳10&#10;第六天 35min e跑+20s冲刺(慢慢加到最大速度)x2&#10;第七天 轻松跑30min随意身体感觉没有难度"
+                    rows="12"
+                ></textarea>
+            </div>
+            <div class="modal-footer">
+                <div class="modal-footer-spacer"></div>
+                <button class="btn btn-secondary" id="planModalCancel">取消</button>
+                <button class="btn btn-primary" id="planModalGenerate">生成待办</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Page viewer modal -->
+    <div class="modal-overlay" id="pageModal" role="dialog" aria-modal="true">
+        <div class="modal modal-lg">
+            <div class="modal-header">
+                <h2 id="pageModalTitle">原文</h2>
+                <button class="modal-close" id="pageModalClose" aria-label="关闭">✕</button>
+            </div>
+            <div class="modal-body">
+                <div id="pageContent" class="page-content"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Training record modal -->
+    <div class="modal-overlay" id="recordModal" role="dialog" aria-modal="true">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="recordModalTitle">添加训练记录</h2>
+                <button class="modal-close" id="recordModalClose" aria-label="关闭">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-form-row">
+                    <div class="form-group" style="flex:1; min-width:0">
+                        <label>日期</label>
+                        <input type="date" id="recordDate" class="modal-input">
+                    </div>
+                    <div class="form-group" style="flex:1; min-width:0">
+                        <label>跑步类型</label>
+                        <select id="recordType" class="form-select">
+                            <option value="easy">轻松跑</option>
+                            <option value="tempo">节奏跑</option>
+                            <option value="interval">间歇跑</option>
+                            <option value="long">长距离</option>
+                            <option value="race">比赛</option>
+                            <option value="recovery">恢复跑</option>
+                            <option value="other">其他</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-form-row">
+                    <div class="form-group" style="flex:1; min-width:0">
+                        <label>距离 (km)</label>
+                        <input type="number" id="recordDistance" class="modal-input" step="0.1" min="0" placeholder="如 5.0">
+                    </div>
+                    <div class="form-group" style="flex:0.6; min-width:0">
+                        <label>时长 (分)</label>
+                        <input type="number" id="recordDurationMin" class="modal-input" min="0" placeholder="如 28">
+                    </div>
+                    <div class="form-group" style="flex:0.4; min-width:0">
+                        <label>秒</label>
+                        <input type="number" id="recordDurationSec" class="modal-input" min="0" max="59" placeholder="如 30">
+                    </div>
+                </div>
+                <div class="pace-preview" id="pacePreview">配速: 填入距离和时长后自动计算</div>
+                <div class="modal-form-row">
+                    <div class="form-group" style="flex:1; min-width:0">
+                        <label>平均心率 (可选)</label>
+                        <input type="number" id="recordHr" class="modal-input" min="0" placeholder="如 152">
+                    </div>
+                    <div class="form-group" style="flex:1; min-width:0">
+                        <label>RPE 疲劳度 1-10 (可选)</label>
+                        <input type="number" id="recordRpe" class="modal-input" min="1" max="10" placeholder="如 5">
+                    </div>
+                </div>
+                <div class="modal-form-row">
+                    <div class="form-group" style="flex:1; min-width:0">
+                        <label>感受</label>
+                        <select id="recordFeeling" class="form-select">
+                            <option value="">不选</option>
+                            <option value="great">很棒</option>
+                            <option value="good">不错</option>
+                            <option value="ok">一般</option>
+                            <option value="tired">疲劳</option>
+                            <option value="bad">很差</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="flex:1; min-width:0">
+                        <label>天气</label>
+                        <select id="recordWeather" class="form-select">
+                            <option value="">不选</option>
+                            <option value="sunny">晴天</option>
+                            <option value="cloudy">阴天</option>
+                            <option value="rainy">雨天</option>
+                            <option value="windy">大风</option>
+                            <option value="cold">寒冷</option>
+                            <option value="hot">炎热</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>地点 (可选)</label>
+                    <input type="text" id="recordLocation" class="modal-input" placeholder="如 奥森公园">
+                </div>
+                <div class="form-group">
+                    <label>跑鞋 (可选, 自动累计里程)</label>
+                    <select id="recordShoe" class="form-select">
+                        <option value="">不选</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>备注</label>
+                    <textarea id="recordNotes" class="modal-textarea" rows="3" placeholder="今天的训练感受..." style="min-height:80px"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-danger hidden" id="recordDelete">删除</button>
+                <div class="modal-footer-spacer"></div>
+                <button class="btn btn-secondary" id="recordModalCancel">取消</button>
+                <button class="btn btn-primary" id="recordModalSave">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 力量训练 Modal -->
+    <div class="modal-overlay" id="strengthModal" role="dialog" aria-modal="true">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="strengthModalTitle">添加力量训练</h2>
+                <button class="modal-close" id="strengthModalClose" type="button">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-form-row">
+                    <div class="form-group" style="flex:1; min-width:0">
+                        <label>日期</label>
+                        <input type="date" id="strengthDate" class="modal-input">
+                    </div>
+                    <div class="form-group" style="flex:1; min-width:0">
+                        <label>训练部位</label>
+                        <select id="strengthCategory" class="form-select">
+                            <option value="胸">胸</option>
+                            <option value="背">背</option>
+                            <option value="腿">腿</option>
+                            <option value="核心">核心</option>
+                            <option value="肩">肩</option>
+                            <option value="臂">臂</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>动作名称</label>
+                    <input type="text" id="strengthExercise" class="modal-input" placeholder="如 卧推 / 深蹲 / 硬拉">
+                </div>
+                <div class="modal-form-row">
+                    <div class="form-group" style="flex:1; min-width:0">
+                        <label>组数</label>
+                        <input type="number" id="strengthSets" class="modal-input" min="1" placeholder="如 4">
+                    </div>
+                    <div class="form-group" style="flex:1; min-width:0">
+                        <label>每组次数</label>
+                        <input type="number" id="strengthReps" class="modal-input" min="1" placeholder="如 12">
+                    </div>
+                    <div class="form-group" style="flex:1; min-width:0">
+                        <label>重量 (kg)</label>
+                        <input type="number" id="strengthWeight" class="modal-input" min="0" step="0.5" placeholder="如 60">
+                    </div>
+                </div>
+                <div class="pace-preview" id="volumePreview">训练量: 填入后自动计算</div>
+                <div class="form-group">
+                    <label>备注</label>
+                    <textarea id="strengthNotes" class="modal-textarea" rows="2" placeholder="今天的状态..." style="min-height:60px"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-danger hidden" id="strengthDelete">删除</button>
+                <div class="modal-footer-spacer"></div>
+                <button class="btn btn-secondary" id="strengthModalCancel">取消</button>
+                <button class="btn btn-primary" id="strengthModalSave">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 身体指标 Modal -->
+    <div class="modal-overlay" id="metricModal" role="dialog" aria-modal="true">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2 id="metricModalTitle">记录身体指标</h2>
+                <button class="modal-close" id="metricModalClose" type="button">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>日期</label>
+                    <input type="date" id="metricDate" class="modal-input">
+                </div>
+                <div class="form-row-2col">
+                    <div class="form-group">
+                        <label>体重 (kg)</label>
+                        <input type="number" id="metricWeight" class="modal-input" min="30" max="200" step="0.1" placeholder="如 65.5">
+                    </div>
+                    <div class="form-group">
+                        <label>静息心率 (bpm)</label>
+                        <input type="number" id="metricRestingHr" class="modal-input" min="30" max="120" placeholder="如 55">
+                    </div>
+                </div>
+                <div class="form-row-2col">
+                    <div class="form-group">
+                        <label>睡眠时长 (h)</label>
+                        <input type="number" id="metricSleepHours" class="modal-input" min="0" max="16" step="0.5" placeholder="如 7.5">
+                    </div>
+                    <div class="form-group">
+                        <label>睡眠质量 (1-5)</label>
+                        <input type="number" id="metricSleepQuality" class="modal-input" min="1" max="5" placeholder="如 4">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>心情</label>
+                    <select id="metricMood" class="form-select">
+                        <option value="">不选</option>
+                        <option value="😊 很好">😊 很好</option>
+                        <option value="🙂 不错">🙂 不错</option>
+                        <option value="😐 一般">😐 一般</option>
+                        <option value="😟 较差">😟 较差</option>
+                        <option value="😫 很差">😫 很差</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>备注</label>
+                    <textarea id="metricNotes" class="modal-textarea" rows="2" placeholder="今天的身体感觉..." style="min-height:60px"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-danger hidden" id="metricDelete">删除</button>
+                <div class="modal-footer-spacer"></div>
+                <button class="btn btn-secondary" id="metricModalCancel">取消</button>
+                <button class="btn btn-primary" id="metricModalSave">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 跑鞋 Modal -->
+    <div class="modal-overlay" id="shoeModal" role="dialog" aria-modal="true">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2 id="shoeModalTitle">添加跑鞋</h2>
+                <button class="modal-close" id="shoeModalClose" type="button">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-row-2col">
+                    <div class="form-group">
+                        <label>品牌</label>
+                        <input type="text" id="shoeBrand" class="modal-input" placeholder="如 Nike">
+                    </div>
+                    <div class="form-group">
+                        <label>型号</label>
+                        <input type="text" id="shoeModel" class="modal-input" placeholder="如 Pegasus 40">
+                    </div>
+                </div>
+                <div class="form-row-2col">
+                    <div class="form-group">
+                        <label>颜色</label>
+                        <input type="text" id="shoeColor" class="modal-input" placeholder="如 黑红">
+                    </div>
+                    <div class="form-group">
+                        <label>购买日期</label>
+                        <input type="date" id="shoePurchaseDate" class="modal-input">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>用途</label>
+                    <select id="shoeType" class="form-select">
+                        <option value="daily">日常训练</option>
+                        <option value="race">竞速/比赛</option>
+                        <option value="trail">越野</option>
+                        <option value="recovery">恢复慢跑</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>当前里程 (km)</label>
+                    <input type="number" id="shoeMileage" class="modal-input" min="0" step="0.1" placeholder="自动累加, 可手动调整">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-danger hidden" id="shoeDelete">删除</button>
+                <div class="modal-footer-spacer"></div>
+                <button class="btn btn-secondary" id="shoeModalCancel">取消</button>
+                <button class="btn btn-primary" id="shoeModalSave">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js?v=16"></script>
+</body>
+</html>
